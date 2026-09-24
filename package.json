@@ -1,16 +1,24 @@
 {
   "name": "mongol-13",
-  "version": "1.0.0",
-  "description": "Монгол 13 — Mongolian Big Two / Thirteen card game vs AI, in vanilla HTML/CSS/JS",
+  "version": "2.0.0",
+  "description": "Монгол 13 — online multiplayer Big Two / Thirteen with server-side bots (Express + Socket.io)",
   "private": true,
-  "main": "server.js",
+  "main": "server/index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3"
   },
   "license": "UNLICENSED"
 }

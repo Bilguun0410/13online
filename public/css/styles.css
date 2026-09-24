@@ -219,3 +219,59 @@ kbd{ font:inherit; font-size:10px; color:inherit; opacity:.65; border:1px solid 
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 .sb-main{ min-width:0; }
 .sb-main .pts-bar{ margin-top:5px; }
+
+/* ───────────── Online: views ───────────── */
+.view{ display:none; }
+body[data-view="lobby"] .view-lobby,
+body[data-view="room"] .view-room{ display:block; }
+body[data-view="game"] .view-game{ display:grid; }
+.only-room, .only-game{ display:none; }
+body[data-view="room"] .only-room, body[data-view="game"] .only-game{ display:inline-flex; }
+[hidden]{ display:none !important; }
+
+.conn-banner{ position:fixed; top:0; left:0; right:0; z-index:200; text-align:center; padding:6px; font-size:13px; font-weight:650;
+  background:rgba(251,191,36,.95); color:#1d1406; }
+.muted{ color:var(--muted); font-size:13px; }
+.center-text{ text-align:center; }
+
+/* Lobby */
+.lobby-hero{ text-align:center; margin:28px auto 22px; max-width:620px; }
+.lobby-hero h2{ margin:0 0 8px; font-size:clamp(22px,4vw,32px); letter-spacing:-.01em; }
+.lobby-hero p{ margin:0; color:var(--muted); line-height:1.5; }
+.lobby-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; max-width:760px; margin:0 auto; }
+.lobby-card{ display:flex; flex-direction:column; gap:14px; padding:20px; }
+.lobby-card h3{ margin:0; font-size:17px; }
+.lobby-card .btn{ margin-top:auto; }
+.field{ display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:var(--muted); font-weight:600; }
+.field input{ font:inherit; font-size:15px; color:var(--text); background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:11px 12px; outline:none; transition:border-color .15s, box-shadow .15s; }
+.field input:focus{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(230,194,101,.18); }
+.code-input{ text-transform:uppercase; letter-spacing:.35em; font-weight:800; font-size:20px !important; text-align:center; }
+
+/* Waiting room */
+.room-grid{ display:grid; grid-template-columns:1fr; gap:16px; max-width:900px; margin:18px auto 0; }
+@media (min-width:820px){ .room-grid{ grid-template-columns:280px 1fr; } }
+.room-code-card{ display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:22px; }
+.room-code-card .lbl{ font-size:11.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+.room-code{ font-size:52px; font-weight:850; letter-spacing:.14em; color:var(--gold); line-height:1; font-variant-numeric:tabular-nums; }
+.slots{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.slot-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); min-height:58px; }
+.slot-item.empty{ border-style:dashed; background:transparent; }
+.slot-no{ width:22px; text-align:center; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums; }
+.slot-name{ font-weight:700; margin-right:4px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.slot-item .kick{ margin-left:auto; color:var(--muted); }
+.tag{ background:rgba(255,255,255,.1); color:#dfe9e3; }
+.tag.bot{ background:rgba(125,211,252,.18); color:#bfe8ff; }
+.tag.you{ background:rgba(230,194,101,.18); color:var(--gold); }
+.rule-toggle{ display:flex; gap:12px; align-items:flex-start; margin-top:14px; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,.08); background:rgba(0,0,0,.15); cursor:pointer; font-size:14px; }
+.rule-toggle input{ width:18px; height:18px; margin-top:2px; accent-color:var(--gold); flex:none; }
+.rule-toggle small{ display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+.rule-toggle.readonly{ cursor:default; opacity:.8; }
+.room-actions{ display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+.room-actions .btn{ min-width:140px; }
+
+/* Table extras */
+.seat.turn .think i{ width:35%; animation:thinkLoop 1.1s ease-in-out infinite; }
+@keyframes thinkLoop{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(300%); } }
+.hand .card.must::after{ content:"open"; position:absolute; left:50%; bottom:-16px; transform:translateX(-50%); font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); }
+.countdown{ margin-right:auto; align-self:center; color:var(--muted); font-size:13.5px; font-variant-numeric:tabular-nums; }
+body[data-view="game"] .round-pill.only-game{ display:inline-block; }
