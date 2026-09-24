@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Монгол 13 — the Mongolian Big Two / Thirteen card game. Play against up to 3 AI opponents in your browser.">
+<meta name="theme-color" content="#090e0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23e6c265%22/%3E%3Ctext x=%2250%22 y=%2266%22 font-size=%2248%22 font-family=%22Arial%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%231d1406%22%3E13%3C/text%3E%3C/svg%3E">
+<title>Монгол 13</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">13</div>
+      <div><h1>Монгол 13</h1><small>Big Two · Thirteen · shed all your cards first</small></div>
+    </div>
+    <div class="round-pill" id="roundPill">Round <b>–</b></div>
+    <div class="head-actions">
+      <button class="btn sm plain" id="btnRules">Rules</button>
+      <button class="btn sm plain" id="btnNew">New match</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="main">
+      <div class="table" id="table">
+        <div class="slot-top" id="slot-top"></div>
+        <div class="slot-left" id="slot-left"></div>
+        <div class="center">
+          <div class="banner" id="banner">Choose players to start</div>
+          <div class="pile" id="pile"><div class="pile-empty">Table is empty</div></div>
+          <div class="caption" id="caption"></div>
+        </div>
+        <div class="slot-right" id="slot-right"></div>
+      </div>
+
+      <section class="me" id="me">
+        <div class="me-head">
+          <div class="seat-row" id="meInfo"></div>
+          <div class="sel-info" id="selInfo">Select cards to play</div>
+          <div class="seg" role="group" aria-label="Sort hand">
+            <button id="sortRank" class="on">Sort by Rank</button><button id="sortSuit">Sort by Suit</button>
+          </div>
+        </div>
+        <div class="hand" id="hand"></div>
+        <div class="controls">
+          <button class="btn" id="btnHint">💡 Hint <kbd>H</kbd></button>
+          <button class="btn" id="btnClear">Clear <kbd>Esc</kbd></button>
+          <button class="btn danger" id="btnPass">Pass <kbd>P</kbd></button>
+          <button class="btn primary" id="btnPlay">Play <kbd>↵</kbd></button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2><span>Scoreboard</span><span>out at 30</span></h2>
+        <div id="scoreboard"></div>
+      </div>
+      <div class="panel">
+        <h2><span>Table log</span></h2>
+        <ul class="log" id="log"></ul>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Setup -->
+<div class="overlay" id="setupOverlay">
+  <div class="modal">
+    <h2>Монгол 13</h2>
+    <div class="sub">Shed all 13 cards before everyone else. Leftover cards cost penalty points; reach 30 and you're out. Last player standing wins.</div>
+    <div class="setup-opt">
+      <label>Players at the table</label>
+      <div class="seg" id="countSeg">
+        <button data-n="2">2</button><button data-n="3">3</button><button data-n="4" class="on">4</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btnSetupRules">Rules</button>
+      <button class="btn primary" id="btnStart">Start match</button>
+    </div>
+  </div>
+</div>
+
+<!-- Round end -->
+<div class="overlay" id="roundOverlay" hidden>
+  <div class="modal">
+    <h2 id="roundTitle"></h2>
+    <div class="sub" id="roundSub"></div>
+    <div class="res-list" id="roundList"></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="btnNextRound">Next round</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rules -->
+<div class="overlay" id="rulesOverlay" hidden>
+  <div class="modal rules">
+    <h2>How to play Монгол 13</h2>
+    <h3>Ranks &amp; suits</h3>
+    <ul>
+      <li>Rank: 3 &lt; 4 &lt; … &lt; K &lt; A &lt; <b>2</b>. Suit: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</li>
+      <li>Weakest card 3♦, strongest card 2♠.</li>
+    </ul>
+    <h3>Combinations</h3>
+    <ul>
+      <li><b>Single</b>: rank first, then suit. <b>Pair</b>: higher rank; same rank → pair holding the higher suit wins. <b>Three of a kind</b>: by rank.</li>
+      <li><b>5 cards</b>: Straight &lt; Flush &lt; Full House &lt; Four of a Kind (+1 kicker) &lt; Straight Flush (Royal Flush on top).</li>
+      <li>Straights run 3…A (2s can't be in a straight); ties go to the highest card. Flushes compare suit first, then ranks.</li>
+      <li>You can only beat a play with the <b>same type and number of cards</b>.</li>
+    </ul>
+    <h3>Turns</h3>
+    <ul>
+      <li>Whoever holds 3♦ opens round 1 and may lead any combination (the 3♦ doesn't have to be in it). From round 2 on, the previous round's winner leads.</li>
+      <li>Play goes clockwise. Beat the table or pass. When everyone else passes, the last player to play takes control and leads anything.</li>
+      <li>The round ends the moment someone plays their last card.</li>
+    </ul>
+    <h3>Penalties</h3>
+    <ul>
+      <li>1–9 cards left: 1 point each. 10–12 cards: ×2. All 13 cards: 39 points.</li>
+      <li>30+ points and you're eliminated. The last player standing wins the match.</li>
+    </ul>
+    <h3>Keys</h3>
+    <ul><li><b>Enter</b> play · <b>P</b> pass · <b>H</b> hint · <b>S</b> toggle sort · <b>Esc</b> clear selection</li></ul>
+    <div class="modal-actions"><button class="btn primary" id="btnRulesClose">Got it</button></div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
