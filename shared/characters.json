@@ -1,0 +1,10 @@
+[
+  {"id": "bokh", "name": "Бөх", "title": "Wrestler", "mood": "fiery"},
+  {"id": "archer", "name": "Харваач", "title": "Archer", "mood": "calm"},
+  {"id": "basar", "name": "Банхар", "title": "Guardian Dog", "mood": "cheerful"},
+  {"id": "shaman", "name": "Бөө", "title": "Shaman", "mood": "calm"},
+  {"id": "ninja", "name": "Ninja", "title": "Shadow", "mood": "calm"},
+  {"id": "mage", "name": "Mage", "title": "Spellcaster", "mood": "gloomy"},
+  {"id": "robo", "name": "Robo", "title": "Machine", "mood": "calm"},
+  {"id": "neko", "name": "Neko", "title": "Lucky Cat", "mood": "cheerful"}
+]

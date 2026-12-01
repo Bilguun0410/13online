@@ -1,16 +1,16 @@
-# Render Blueprint — one web service serves the page + Socket.io game server.
+# Render Blueprint — one web service serves the Next.js app + Socket.io game server.
 # Game state is in memory, so keep this at a single instance.
 services:
   - type: web
     name: mongol-13
     runtime: node
     plan: free
-    buildCommand: npm ci --omit=dev
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       - key: NODE_ENV
         value: production

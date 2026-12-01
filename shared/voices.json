@@ -1,0 +1,548 @@
+{
+ "events": [
+  "pass",
+  "single",
+  "pair",
+  "triple",
+  "five",
+  "bomb",
+  "power",
+  "last_card",
+  "trick_won",
+  "win_round",
+  "lose_round",
+  "big_loss",
+  "ko",
+  "champion"
+ ],
+ "tone": {
+  "pass": "pass",
+  "single": "play",
+  "pair": "play",
+  "triple": "play",
+  "five": "play",
+  "bomb": "good",
+  "power": "good",
+  "last_card": "good",
+  "trick_won": "good",
+  "win_round": "good",
+  "champion": "good",
+  "lose_round": "bad",
+  "big_loss": "bad",
+  "ko": "bad"
+ },
+ "moods": [
+  {
+   "id": "calm",
+   "name": "Calm",
+   "emote": "😌",
+   "blurb": "Unshaken, win or lose.",
+   "emotes": {
+    "play": "🍃",
+    "pass": "🍵",
+    "good": "😌",
+    "bad": "…"
+   },
+   "lines": {
+    "pass": [
+     "I'll wait.",
+     "Not this one.",
+     "Pass. Patience."
+    ],
+    "single": [
+     "A single will do.",
+     "One card. Enough."
+    ],
+    "pair": [
+     "A quiet pair.",
+     "Two of a kind."
+    ],
+    "triple": [
+     "Three. Steady.",
+     "A triple, calmly."
+    ],
+    "five": [
+     "Five in harmony.",
+     "A full hand."
+    ],
+    "bomb": [
+     "…As expected.",
+     "Overwhelming. Calmly."
+    ],
+    "power": [
+     "The 2. Settle down.",
+     "Highest card. Breathe."
+    ],
+    "last_card": [
+     "One left.",
+     "Almost done."
+    ],
+    "trick_won": [
+     "My lead, then.",
+     "As planned."
+    ],
+    "win_round": [
+     "Finished.",
+     "A clean round."
+    ],
+    "lose_round": [
+     "Next time.",
+     "It happens."
+    ],
+    "big_loss": [
+     "…That stings.",
+     "A lesson learned."
+    ],
+    "ko": [
+     "I accept it.",
+     "Well played, all."
+    ],
+    "champion": [
+     "Thank you for the game.",
+     "Balance restored."
+    ]
+   }
+  },
+  {
+   "id": "fiery",
+   "name": "Fiery",
+   "emote": "🔥",
+   "blurb": "Shouts every combo. Rages on a loss.",
+   "emotes": {
+    "play": "🔥",
+    "pass": "💢",
+    "good": "🔥",
+    "bad": "💢"
+   },
+   "lines": {
+    "pass": [
+     "Tch! Fine!",
+     "Next time you're mine!",
+     "Grr… pass!"
+    ],
+    "single": [
+     "Take that!",
+     "Hyaa!"
+    ],
+    "pair": [
+     "Double hit!",
+     "Two-fisted!"
+    ],
+    "triple": [
+     "TRIPLE STRIKE!",
+     "Three-hit combo!"
+    ],
+    "five": [
+     "FULL POWER!",
+     "Feel my five!"
+    ],
+    "bomb": [
+     "BOOM! Beat THAT!",
+     "Unstoppable!!"
+    ],
+    "power": [
+     "The mighty 2!!",
+     "Top card, baby!"
+    ],
+    "last_card": [
+     "ONE LEFT! Fear me!",
+     "Final card!!"
+    ],
+    "trick_won": [
+     "Nobody? Cowards!",
+     "MY TABLE!"
+    ],
+    "win_round": [
+     "VICTORY!!",
+     "Too easy!!"
+    ],
+    "lose_round": [
+     "Argh! Rematch!",
+     "This isn't over!"
+    ],
+    "big_loss": [
+     "WHAT?! No way!",
+     "I'm SO mad!"
+    ],
+    "ko": [
+     "I'll be back!!",
+     "NOOOO!"
+    ],
+    "champion": [
+     "UNDEFEATED!!",
+     "Who's next?!"
+    ]
+   }
+  },
+  {
+   "id": "cheerful",
+   "name": "Cheerful",
+   "emote": "✨",
+   "blurb": "Sunny even when losing.",
+   "emotes": {
+    "play": "♪",
+    "pass": "💦",
+    "good": "✨",
+    "bad": "💦"
+   },
+   "lines": {
+    "pass": [
+     "Pass~ ♪",
+     "Your turn, hehe!",
+     "Not yet~"
+    ],
+    "single": [
+     "Here you go~",
+     "Boop!"
+    ],
+    "pair": [
+     "A cute pair!",
+     "Twins! ♪"
+    ],
+    "triple": [
+     "Three friends!",
+     "Triple treat!"
+    ],
+    "five": [
+     "Ta-daa!",
+     "Look at this!"
+    ],
+    "bomb": [
+     "Kaboom~!",
+     "Surprise!!"
+    ],
+    "power": [
+     "A shiny 2!",
+     "Sparkle sparkle!"
+    ],
+    "last_card": [
+     "Just one more!",
+     "Almost there~!"
+    ],
+    "trick_won": [
+     "Yay, my turn!",
+     "Lucky me!"
+    ],
+    "win_round": [
+     "I did it!",
+     "Wheee!"
+    ],
+    "lose_round": [
+     "Oopsie~",
+     "Fun anyway!"
+    ],
+    "big_loss": [
+     "Owie… haha",
+     "That's a lot!"
+    ],
+    "ko": [
+     "Good game, friends!",
+     "That was fun!"
+    ],
+    "champion": [
+     "Best day ever!!",
+     "Everyone's amazing!"
+    ]
+   }
+  },
+  {
+   "id": "gloomy",
+   "name": "Gloomy",
+   "emote": "💧",
+   "blurb": "Expects the worst. Cries at everything.",
+   "emotes": {
+    "play": "💧",
+    "pass": "💧",
+    "good": "😳",
+    "bad": "😭"
+   },
+   "lines": {
+    "pass": [
+     "Of course… pass.",
+     "Why even try…",
+     "Sigh…"
+    ],
+    "single": [
+     "Just one… sorry.",
+     "Here… I guess."
+    ],
+    "pair": [
+     "A pair… how lonely.",
+     "Two sad cards."
+    ],
+    "triple": [
+     "Three… is a crowd.",
+     "Triple… gloom."
+    ],
+    "five": [
+     "Five whole cards…",
+     "Is this enough…?"
+    ],
+    "bomb": [
+     "W-wait, really?",
+     "Did… I do that?"
+    ],
+    "power": [
+     "My only hope…",
+     "A 2… finally."
+    ],
+    "last_card": [
+     "One left… don't jinx it.",
+     "Please, please…"
+    ],
+    "trick_won": [
+     "Me? Lead…?",
+     "Nobody beat it?"
+    ],
+    "win_round": [
+     "I… won? *sniff*",
+     "Happy tears…"
+    ],
+    "lose_round": [
+     "*sob*",
+     "I knew it…"
+    ],
+    "big_loss": [
+     "Waaah!!",
+     "Worst. Day. Ever."
+    ],
+    "ko": [
+     "It's over… *sob*",
+     "Leave me be…"
+    ],
+    "champion": [
+     "Me?! *ugly crying*",
+     "I don't deserve this…"
+    ]
+   }
+  }
+ ],
+ "characters": {
+  "bokh": {
+   "single": [
+    "Grip and throw!"
+   ],
+   "pair": [
+    "Double grip!"
+   ],
+   "power": [
+    "Eagle dance time!"
+   ],
+   "pass": [
+    "Holding my stance."
+   ],
+   "trick_won": [
+    "Undefeated in the ring!"
+   ],
+   "win_round": [
+    "Like a Naadam champion!"
+   ],
+   "lose_round": [
+    "My knee touched the ground…"
+   ],
+   "ko": [
+    "Pinned…"
+   ],
+   "champion": [
+    "Арслан! The lion title!"
+   ]
+  },
+  "archer": {
+   "single": [
+    "Bullseye."
+   ],
+   "pair": [
+    "Two arrows, one target."
+   ],
+   "five": [
+    "A full volley!"
+   ],
+   "pass": [
+    "Drawing my bow…"
+   ],
+   "trick_won": [
+    "Right on target."
+   ],
+   "win_round": [
+    "Quiver empty!"
+   ],
+   "lose_round": [
+    "Missed the mark."
+   ],
+   "ko": [
+    "Out of arrows."
+   ]
+  },
+  "basar": {
+   "single": [
+    "Woof!"
+   ],
+   "power": [
+    "Guard the ger!"
+   ],
+   "pass": [
+    "Watching the herd…"
+   ],
+   "trick_won": [
+    "Nothing gets past me."
+   ],
+   "win_round": [
+    "Wolves chased off!"
+   ],
+   "lose_round": [
+    "Grr… next time."
+   ],
+   "ko": [
+    "Time for a nap…"
+   ],
+   "champion": [
+    "Guardian of the steppe!"
+   ]
+  },
+  "shaman": {
+   "pass": [
+    "The spirits say wait."
+   ],
+   "single": [
+    "As the drum commands."
+   ],
+   "bomb": [
+    "The sky has spoken."
+   ],
+   "trick_won": [
+    "Foreseen."
+   ],
+   "win_round": [
+    "Tengri smiles."
+   ],
+   "lose_round": [
+    "The omens were bad."
+   ],
+   "ko": [
+    "I return to the spirits."
+   ],
+   "champion": [
+    "Written in the stars."
+   ]
+  },
+  "ninja": {
+   "pass": [
+    "…(vanishes)"
+   ],
+   "single": [
+    "Shuriken!"
+   ],
+   "pair": [
+    "Shadow clone!"
+   ],
+   "five": [
+    "Secret technique!"
+   ],
+   "trick_won": [
+    "Too slow."
+   ],
+   "win_round": [
+    "Mission complete."
+   ],
+   "lose_round": [
+    "Smoke bomb… misfire."
+   ],
+   "ko": [
+    "Ninja… down."
+   ]
+  },
+  "mage": {
+   "single": [
+    "Magic missile!"
+   ],
+   "pair": [
+    "Twin bolts!"
+   ],
+   "triple": [
+    "Tri-spell!"
+   ],
+   "five": [
+    "Grand incantation!"
+   ],
+   "bomb": [
+    "METEOR!"
+   ],
+   "pass": [
+    "My mana is low…"
+   ],
+   "win_round": [
+    "Abracadabra!"
+   ],
+   "lose_round": [
+    "Spell fizzled…"
+   ],
+   "ko": [
+    "My hat… my poor hat…"
+   ]
+  },
+  "robo": {
+   "pass": [
+    "PROCESSING… PASS."
+   ],
+   "single": [
+    "BEEP."
+   ],
+   "pair": [
+    "BEEP BEEP."
+   ],
+   "triple": [
+    "BEEP ×3."
+   ],
+   "five": [
+    "EXECUTING COMBO.EXE"
+   ],
+   "bomb": [
+    "OVERCLOCK!!"
+   ],
+   "trick_won": [
+    "AS CALCULATED."
+   ],
+   "win_round": [
+    "TASK COMPLETE."
+   ],
+   "lose_round": [
+    "ERROR 404: WIN NOT FOUND"
+   ],
+   "ko": [
+    "SHUTTING DOWN…"
+   ],
+   "champion": [
+    "WORLD DOMINATION: 1%"
+   ]
+  },
+  "neko": {
+   "pass": [
+    "Nyaa… pass."
+   ],
+   "single": [
+    "Paw swipe!"
+   ],
+   "pair": [
+    "Double paws!"
+   ],
+   "power": [
+    "Lucky nya~!"
+   ],
+   "trick_won": [
+    "Purrfect!"
+   ],
+   "win_round": [
+    "Nya-ha-ha!"
+   ],
+   "lose_round": [
+    "Hiss…"
+   ],
+   "ko": [
+    "Nine lives… minus one."
+   ],
+   "champion": [
+    "Maneki-neko luck!"
+   ]
+  }
+ }
+}

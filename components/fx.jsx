@@ -1,0 +1,51 @@
+/**
+ * Drawn manga effects: impact starbursts and sound-effect (SFX) lettering.
+ * Pure SVG/CSS — they animate once on mount, so key them by the event they illustrate.
+ */
+import { cx } from '@/lib/cx';
+
+/** Deterministic spiky starburst polygon (alternating outer/inner radius with a little wobble). */
+function starPoints(spikes, outer, inner, wobble) {
+  const pts = [];
+  for (let i = 0; i < spikes * 2; i++) {
+    const a = (Math.PI * i) / spikes - Math.PI / 2;
+    const r = (i % 2 ? inner : outer) * (1 + Math.sin(i * 2.7) * wobble);
+    pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+const OUTER = starPoints(16, 52, 32, 0.12);
+const INNER = starPoints(16, 34, 22, 0.1);
+
+export function Burst({ className = '', fill = 'var(--color-sun)', core = 'white' }) {
+  return (
+    <svg viewBox="-60 -60 120 120" className={className} aria-hidden="true">
+      <polygon points={OUTER} fill={fill} stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round" />
+      <polygon points={INNER} fill={core} />
+    </svg>
+  );
+}
+
+/**
+ * Impact = starburst behind the action + SFX lettering slammed on top.
+ * Sits inside a `relative` box and never takes pointer events.
+ */
+export function Impact({ text, tilt = -10, fill, className = '' }) {
+  return (
+    <div aria-hidden="true" className={cx('pointer-events-none absolute inset-0 z-0', className)}>
+      <Burst
+        fill={fill}
+        className="absolute top-1/2 left-1/2 size-[calc(var(--pw)*3.4)] -translate-1/2 animate-burst"
+      />
+      <span
+        className="absolute -top-4 -right-6 z-20 animate-sfx font-display text-[clamp(22px,4vw,34px)] leading-none whitespace-nowrap text-acc text-outline"
+        style={{ '--r': `${tilt}deg` }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
+/** SFX for a play, by how many cards hit the table. */
+export const PLAY_SFX = { 1: 'パシッ!', 2: 'バン!', 3: 'ドン!', 4: 'ドドン!', 5: 'ドドドン!!' };

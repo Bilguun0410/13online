@@ -8,6 +8,10 @@
 'use strict';
 
 const E = require('./engine');
+const CHARACTERS = require('../shared/characters.json');
+const CHARACTER_IDS = CHARACTERS.map(c => c.id);
+const DEFAULT_MOOD = new Map(CHARACTERS.map(c => [c.id, c.mood]));
+const VOICE = require('./voices');
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
@@ -118,13 +122,20 @@ class RoomManager {
     return { roomId: room.roomId, playerId: player.id, status: room.status };
   }
 
-  addBot(socket, { roomId } = {}) {
+  addBot(socket, { roomId, level = 'normal' } = {}) {
     const { room } = this._host(socket, roomId);
     if (room.status !== 'LOBBY') fail('Bots can only be added in the lobby');
     if (room.players.length >= MAX_PLAYERS) fail('The table is full');
+    if (!E.BOT_LEVELS.includes(level)) fail('Unknown bot level');
     const used = new Set(room.players.map(p => p.name));
     const base = BOT_NAMES.find(n => !used.has(`Bot ${n}`)) || `#${room.players.length + 1}`;
-    const bot = { id: 'bot_' + uid(8), name: `Bot ${base}`, isBot: true, hand: [], score: 0, isEliminated: false, connected: true, passed: false };
+    const free = this._freeCharacters(room);
+    const pool = free.length ? free : CHARACTER_IDS;
+    const character = pool[Math.floor(E.rand() * pool.length)];
+    const bot = {
+      id: 'bot_' + uid(8), name: `Bot ${base}`, isBot: true, level, character, mood: DEFAULT_MOOD.get(character),
+      hand: [], score: 0, isEliminated: false, connected: true, passed: false,
+    };
     room.players.push(bot);
     this._log(room, `${bot.name} took a seat.`);
     this._broadcast(room);
@@ -153,6 +164,38 @@ class RoomManager {
     room.settings.mustOpenWith3D = !!mustOpenWith3D;
     this._broadcast(room);
     return { settings: room.settings };
+  }
+
+  /** Pick your pixel character (lobby only). Several players may pick the same one. Resets your mood to its default. */
+  chooseCharacter(socket, { roomId, characterId } = {}) {
+    const { room, player } = this._member(socket, roomId);
+    if (room.status !== 'LOBBY') fail('Characters can only be chosen in the lobby');
+    if (!CHARACTER_IDS.includes(characterId)) fail('Unknown character');
+    player.character = characterId;
+    player.mood = DEFAULT_MOOD.get(characterId);
+    this._broadcast(room);
+    return { character: characterId, mood: player.mood };
+  }
+
+  /** Pick how your character reacts: calm, fiery, cheerful or gloomy (lobby only). */
+  chooseMood(socket, { roomId, mood } = {}) {
+    const { room, player } = this._member(socket, roomId);
+    if (room.status !== 'LOBBY') fail('Moods can only be chosen in the lobby');
+    if (!VOICE.MOOD_IDS.includes(mood)) fail('Unknown mood');
+    player.mood = mood;
+    this._broadcast(room);
+    return { mood };
+  }
+
+  /** Host sets a bot's difficulty (lobby only). */
+  setBotLevel(socket, { roomId, playerId, level } = {}) {
+    const { room } = this._host(socket, roomId);
+    if (room.status !== 'LOBBY') fail('Bot levels can only be changed in the lobby');
+    if (!E.BOT_LEVELS.includes(level)) fail('Unknown bot level');
+    const bot = room.players.find(p => p.id === playerId && p.isBot) || fail('Bot not found');
+    bot.level = level;
+    this._broadcast(room);
+    return { level };
   }
 
   startGame(socket, { roomId } = {}) {
@@ -285,6 +328,7 @@ class RoomManager {
     room.players.forEach(p => (p.passed = false));
     this._log(room, combo.name, player.id);
     this._event(room, { kind: 'play', playerId: player.id });
+    this._say(room, player, VOICE.eventForPlay(combo, player.hand.length));
 
     if (!player.hand.length) return this._handleRoundEnd(room, player);
     room.turnIndex = this._nextActiveIndex(room, room.turnIndex);
@@ -307,9 +351,12 @@ class RoomManager {
       room.players.forEach(p => (p.passed = false));
       this._log(room, `${winner.name} takes the trick and leads.`);
       this._event(room, { kind: 'trick_won', playerId: winner.id });
+      this._say(room, player, 'pass');
+      this._say(room, winner, 'trick_won');
     } else {
       room.turnIndex = this._nextActiveIndex(room, room.turnIndex);
       this._event(room, { kind: 'pass', playerId: player.id });
+      this._say(room, player, 'pass');
     }
     this._broadcast(room);
     this._scheduleAuto(room);
@@ -333,7 +380,8 @@ class RoomManager {
 
   _autoAct(room, p) {
     if (room.status !== 'PLAYING' || this._current(room) !== p) return;
-    const choice = E.aiDecide(p.hand, this._aiContext(room, p, true));
+    // Bots play at their level; autopilot for a disconnected human plays at normal.
+    const choice = E.aiDecide(p.hand, { ...this._aiContext(room, p, true), level: p.isBot ? p.level : 'normal' });
     try {
       if (choice) this._applyPlay(room, p, choice.cards.map(c => c.id));
       else this._applyPass(room, p);
@@ -397,13 +445,18 @@ class RoomManager {
       const before = p.score;
       p.score += penalty;
       return {
-        id: p.id, name: p.name, isBot: p.isBot, cardsLeft: left,
+        id: p.id, name: p.name, isBot: p.isBot, character: p.character, cardsLeft: left,
         multiplier: left === 13 ? 3 : left >= 10 ? 2 : left ? 1 : 0,
         penalty, before, after: p.score, remaining: p.hand.map(c => c.id),
         eliminated: p.score >= ELIMINATION_SCORE,
       };
     });
     results.forEach(r => { if (r.eliminated) room.players.find(p => p.id === r.id).isEliminated = true; });
+    // Everyone reacts: the winner cheers, the rest grumble / cry / shrug according to their mood.
+    for (const r of results) {
+      const p = room.players.find(q => q.id === r.id);
+      r.quote = this._say(room, p, p === winner ? 'win_round' : VOICE.eventForResult(r));
+    }
     this._log(room, 'goes out!', winner.id);
     results.filter(r => r.eliminated).forEach(r => this._log(room, `${r.name} is eliminated (${r.after} pts).`));
 
@@ -416,9 +469,13 @@ class RoomManager {
     this._broadcast(room);
     this._emitRoom(room, 'round_result', room.lastResult);
     if (gameOver) {
-      const standings = room.players.slice().sort((a, b) => a.isEliminated - b.isEliminated || a.score - b.score)
-        .map((p, i) => ({ place: i + 1, id: p.id, name: p.name, isBot: p.isBot, score: p.score, isEliminated: p.isEliminated }));
       const champion = survivors[0] || winner;
+      this._say(room, champion, 'champion');
+      const standings = room.players.slice().sort((a, b) => a.isEliminated - b.isEliminated || a.score - b.score)
+        .map((p, i) => ({
+          place: i + 1, id: p.id, name: p.name, isBot: p.isBot, character: p.character, mood: p.mood,
+          score: p.score, isEliminated: p.isEliminated, quote: p.quote || null,
+        }));
       this._log(room, `${champion.name} wins the match!`);
       room.lastResult.standings = standings;
       room.lastResult.championId = champion.id;
@@ -443,7 +500,13 @@ class RoomManager {
     return {
       roomId: room.roomId, status: room.status, hostId: room.hostId, you: viewer.id,
       settings: { ...room.settings }, maxPlayers: MAX_PLAYERS, minPlayers: MIN_PLAYERS,
-      players: room.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot, isHost: p.id === room.hostId, connected: p.connected })),
+      characters: CHARACTERS,
+      moods: VOICE.MOOD_INFO,
+      botLevels: E.BOT_LEVELS,
+      players: room.players.map(p => ({
+        id: p.id, name: p.name, isBot: p.isBot, isHost: p.id === room.hostId, connected: p.connected,
+        character: p.character, mood: p.mood, level: p.isBot ? p.level : undefined,
+      })),
     };
   }
 
@@ -456,6 +519,8 @@ class RoomManager {
       settings: { ...room.settings },
       players: room.players.map(p => ({
         id: p.id, name: p.name, isBot: p.isBot, isHost: p.id === room.hostId,
+        character: p.character, mood: p.mood, level: p.isBot ? p.level : undefined,
+        quote: p.quote || null,
         connected: p.isBot || p.connected, left: !!p.left,
         score: p.score, isEliminated: p.isEliminated, cardCount: p.hand.length, passed: !!p.passed,
       })),
@@ -476,7 +541,7 @@ class RoomManager {
   }
 
   _seatLayout(room, viewer) {
-    return { roomId: room.roomId, you: viewer.id, order: room.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot })) };
+    return { roomId: room.roomId, you: viewer.id, order: room.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot, character: p.character })) };
   }
 
   // ───────────────────────── Helpers ─────────────────────────
@@ -485,11 +550,30 @@ class RoomManager {
     const taken = new Set(room.players.map(p => p.name.toLowerCase()));
     let finalName = name, k = 2;
     while (taken.has(finalName.toLowerCase())) finalName = `${name.slice(0, 13)} ${k++}`;
-    const player = { id: 'p_' + uid(8), token: uid(24), socketId: socket.id, name: finalName, isBot: false, hand: [], score: 0, isEliminated: false, connected: true, passed: false };
+    const character = this._freeCharacters(room)[0] || CHARACTER_IDS[0];
+    const player = {
+      id: 'p_' + uid(8), token: uid(24), socketId: socket.id, name: finalName, isBot: false,
+      character, mood: DEFAULT_MOOD.get(character),
+      hand: [], score: 0, isEliminated: false, connected: true, passed: false,
+    };
     room.players.push(player);
     this.sockets.set(socket.id, { roomId: room.roomId, playerId: player.id });
     socket.join(room.roomId);
     return player;
+  }
+
+  /** Give a player a voice line for an event; every client sees the same quote (seq makes repeats re-show). */
+  _say(room, player, event) {
+    const line = VOICE.speak(player.character, player.mood, event, E.rand, player.quote && player.quote.text);
+    room.quoteSeq = (room.quoteSeq || 0) + 1;
+    player.quote = { ...line, seq: room.quoteSeq };
+    return player.quote;
+  }
+
+  /** Characters nobody holds yet — new seats prefer these so a table starts varied (duplicates are still allowed). */
+  _freeCharacters(room) {
+    const taken = new Set(room.players.map(p => p.character));
+    return CHARACTER_IDS.filter(id => !taken.has(id));
   }
 
   _afterHumanGone(room, player) {
@@ -542,7 +626,8 @@ class RoomManager {
     return i;
   }
   _log(room, text, playerId = null) {
-    room.log.push({ t: Date.now(), playerId, text });
+    room.logSeq = (room.logSeq || 0) + 1;
+    room.log.push({ id: room.logSeq, t: Date.now(), playerId, text });
     if (room.log.length > LOG_LIMIT * 2) room.log.splice(0, room.log.length - LOG_LIMIT);
   }
   _event(room, ev) { room.lastEvent = { seq: ++room.eventSeq, ...ev }; }
@@ -550,4 +635,4 @@ class RoomManager {
   _emitRoom(room, event, data) { for (const p of room.players) if (!p.isBot && p.connected) this._emit(p, event, data); }
 }
 
-module.exports = { RoomManager, GameError, MIN_PLAYERS, MAX_PLAYERS, ELIMINATION_SCORE };
+module.exports = { RoomManager, GameError, MIN_PLAYERS, MAX_PLAYERS, ELIMINATION_SCORE, CHARACTER_IDS };

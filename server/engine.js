@@ -123,11 +123,101 @@ function penaltyFor(n) {
   return n;
 }
 
+const BOT_LEVELS = ['easy', 'normal', 'hard'];
+
 /**
- * AI decision (pure). ctx: { lead: combo|null, must: card|null (a card the play has to include), oppCounts: number[], nextCount, strategic, rng }
- * Returns a combo to play, or null to pass.
+ * AI decision (pure). ctx: { lead: combo|null, must: card|null (a card the play has to include), oppCounts: number[], nextCount,
+ * strategic, level: 'easy'|'normal'|'hard' (default normal), rng }
+ * Returns a combo to play, or null to pass. Never passes on an empty table.
  */
 function aiDecide(hand, ctx) {
+  if (ctx.level === 'easy') return aiEasy(hand, ctx);
+  if (ctx.level === 'hard') return aiHard(hand, ctx);
+  return aiNormal(hand, ctx);
+}
+
+/** Lowest-first ordering cost of a combo for this hand (breaking pairs/triples and spending 2s costs extra). */
+function costFn(hand) {
+  const size = r => hand.filter(c => c.r === r).length;
+  return c => {
+    switch (c.type) {
+      case 'single': { const x = c.cards[0]; return x.p + (size(x.r) >= 2 ? 30 : 0) + (x.r === 12 ? 25 : 0); }
+      case 'pair': return c.maxP + (size(c.cards[0].r) >= 3 ? 20 : 0) + (c.cards[0].r === 12 ? 30 : 0);
+      case 'triple': return c.cards[0].r * 4 + (c.cards[0].r === 12 ? 30 : 0);
+      default: return c.cat * 60 + c.maxP;
+    }
+  };
+}
+
+/** Easy: finishes when it can, otherwise picks loosely among cheap plays and sometimes passes for no reason. */
+function aiEasy(hand, ctx) {
+  const rng = ctx.rng || Math.random;
+  const cost = costFn(hand);
+  const pickLoose = list => { list.sort((a, b) => cost(a) - cost(b)); return list[Math.floor(rng() * Math.min(3, list.length))]; };
+  if (!ctx.lead) {
+    let all = allCombos(hand);
+    if (ctx.must) all = all.filter(c => c.cards.includes(ctx.must));
+    return all.find(c => c.size === hand.length) || pickLoose(all.filter(c => c.size <= 3).length ? all.filter(c => c.size <= 3) : all);
+  }
+  const opts = allCombos(hand, ctx.lead.type).filter(c => beats(c, ctx.lead));
+  if (!opts.length) return null;
+  const fin = opts.find(c => c.size === hand.length);
+  if (fin) return fin;
+  if (rng() < 0.3) return null;
+  return pickLoose(opts);
+}
+
+/**
+ * Hard: deterministic and greedier about tempo —
+ * dumps big low combos early, blocks anyone on ≤ 2 cards, holds A/2 while nobody is close,
+ * and sets up a one-play finish when the rest of the hand is a single combination.
+ */
+function aiHard(hand, ctx) {
+  const minOpp = Math.min(...ctx.oppCounts);
+  const cost = costFn(hand);
+  const byCost = (a, b) => cost(a) - cost(b);
+  const topRank = c => Math.max(...c.cards.map(x => x.r));
+  const rest = c => hand.filter(x => !c.cards.includes(x));
+  // After this play, could the remainder go out in one go?
+  const setsUpFinish = c => { const r = rest(c); return r.length > 0 && r.length <= 5 && !!identify(r); };
+  const danger = minOpp <= 2;
+
+  if (!ctx.lead) {
+    let all = allCombos(hand);
+    if (ctx.must) all = all.filter(c => c.cards.includes(ctx.must));
+    const fin = all.find(c => c.size === hand.length);
+    if (fin) return fin;
+    const setup = all.filter(setsUpFinish).sort(byCost)[0];
+    if (setup) return setup;
+    if (danger) {
+      // Lead something an almost-empty hand can't follow: multi-card first, else our highest single.
+      const multi = all.filter(c => c.size > 1).sort((a, b) => b.size - a.size || byCost(a, b));
+      if (multi.length) return multi[0];
+      return all.sort((a, b) => b.maxP - a.maxP)[0];
+    }
+    // Shed the most cards per play while keeping A/2 back: big low combos first.
+    const low = all.filter(c => topRank(c) <= 10 || hand.length <= 5);
+    const pool = low.length ? low : all;
+    return pool.sort((a, b) => b.size - a.size || byCost(a, b))[0];
+  }
+
+  const opts = allCombos(hand, ctx.lead.type).filter(c => beats(c, ctx.lead));
+  if (!opts.length) return null;
+  const fin = opts.find(c => c.size === hand.length);
+  if (fin) return fin;
+  if (danger) return opts.sort((a, b) => b.maxP - a.maxP || byCost(a, b))[0]; // block with our strongest
+  const setup = opts.filter(setsUpFinish).sort(byCost)[0];
+  if (setup) return setup;
+  opts.sort(byCost);
+  const choice = opts[0];
+  const size = r => hand.filter(c => c.r === r).length;
+  if (minOpp > 3 && hand.length > 5 && topRank(choice) >= 11) return null;                          // hold A/2
+  if (choice.type === 'single' && size(choice.cards[0].r) >= 2 && hand.length > 7 && minOpp > 4) return null; // don't break sets early
+  return choice;
+}
+
+/** Normal: the original AI (with a little randomness in when it holds power cards). */
+function aiNormal(hand, ctx) {
   const rng = ctx.rng || Math.random;
   const minOpp = Math.min(...ctx.oppCounts);
   const size = r => hand.filter(c => c.r === r).length;
@@ -185,5 +275,5 @@ const THREE_OF_DIAMONDS = '3d';
 module.exports = {
   RANKS, SUITS, SUIT_SYM, TYPE_LABEL, WIRE_TYPE, WIRE_SUBTYPE, THREE_OF_DIAMONDS,
   createDeck, cardById, cardLabel, rand, shuffle,
-  identify, beats, allCombos, penaltyFor, aiDecide,
+  identify, beats, allCombos, penaltyFor, aiDecide, BOT_LEVELS,
 };
