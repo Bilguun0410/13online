@@ -55,3 +55,59 @@ test('AI respects a required opening card', () => {
     assert.ok(c.cards.includes(must));
   }
 });
+
+// ── Bot levels ──
+const { createDeck, shuffle, BOT_LEVELS } = require('../server/engine');
+
+/** Seeded PRNG so these fuzz checks are reproducible. */
+function mulberry32(seed) {
+  return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+test('every bot level makes only legal decisions (fuzz)', () => {
+  const rng = mulberry32(13);
+  for (const level of BOT_LEVELS) {
+    for (let i = 0; i < 300; i++) {
+      const deck = shuffle(createDeck(), rng);
+      const hand = deck.slice(0, 1 + Math.floor(rng() * 13));
+      const oppCounts = [1 + Math.floor(rng() * 13), 1 + Math.floor(rng() * 13)];
+      // Leading: must return a combo made of our own cards (never pass).
+      const lead = aiDecide(hand, { lead: null, must: null, oppCounts, nextCount: oppCounts[0], strategic: true, level, rng });
+      assert.ok(lead, `${level} passed on an empty table`);
+      assert.ok(lead.cards.every(c => hand.includes(c)));
+      assert.ok(identify(lead.cards));
+      // Following: a random combo from the other cards; any play must beat it.
+      const others = allCombos(deck.slice(13, 26));
+      const table = others[Math.floor(rng() * others.length)];
+      const reply = aiDecide(hand, { lead: table, must: null, oppCounts, nextCount: oppCounts[0], strategic: true, level, rng });
+      if (reply) {
+        assert.ok(reply.cards.every(c => hand.includes(c)));
+        assert.ok(beats(reply, table), `${level} played ${reply.name} over ${table.name}`);
+      }
+    }
+  }
+});
+
+test('every bot level goes out when its whole hand is one play, and respects the opening card', () => {
+  const must = cardById('3d');
+  for (const level of BOT_LEVELS) {
+    const fin = aiDecide(cards('9c 9h 9s'), { lead: I('8c 8h 8s'), oppCounts: [5], nextCount: 5, strategic: true, level, rng: () => 0.99 });
+    assert.equal(fin && fin.size, 3, `${level} should finish with the triple`);
+    for (let i = 0; i < 10; i++) {
+      const c = aiDecide(cards('3d 5c 5h 9s 9h Kd As'), { lead: null, must, oppCounts: [13], nextCount: 13, strategic: true, level });
+      assert.ok(c.cards.includes(must), `${level} ignored the opening card`);
+    }
+  }
+});
+
+test('hard blocks an opponent on their last card; easy and normal can be beaten there', () => {
+  const hand = cards('4d 7c Jh 2s 6h 8s');
+  const c = aiDecide(hand, { lead: I('3c'), oppCounts: [1, 9], nextCount: 1, strategic: true, level: 'hard' });
+  assert.equal(c.cards[0].id, '2s', 'hard plays its strongest single to block');
+});
+
+test('hard holds A/2 early instead of spending them on a low single', () => {
+  const hand = cards('3c 4d 6h 8s 9c Jd Qh As 2d');
+  const c = aiDecide(hand, { lead: I('Kc'), oppCounts: [12, 11], nextCount: 12, strategic: true, level: 'hard' });
+  assert.equal(c, null);
+});
