@@ -85,7 +85,7 @@ export function RoundResultModal({ result: r, game, you, order, skewRef, onClose
               <div>
                 <div className="font-display text-sm">
                   {x.name}{x.id === you ? ' (you)' : ''}
-                  {tone === 'winner' && <Stamp>WIN!</Stamp>}
+                  {tone === 'winner' && <Stamp>{x.streak >= 2 ? `🔥${x.streak} IN A ROW!` : 'WIN!'}</Stamp>}
                   {x.eliminated && <Stamp tone="danger">K.O.</Stamp>}
                 </div>
                 <div className={WHY}>{why}</div>

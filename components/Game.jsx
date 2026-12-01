@@ -191,7 +191,7 @@ export default function Game() {
     if (!game || !game.isYourTurn) return;
     const r = await request('request_hint', { roomId });
     if (!r.success) return toast(r.error);
-    if (!r.cards.length) { dispatch({ type: 'clear' }); toast('Nothing beats that — pass'); }
+    if (!r.cards.length) { dispatch({ type: 'clear' }); toast(r.canBeat ? 'Hold your power — pass this one' : 'Nothing beats that — pass'); }
     else dispatch({ type: 'select', ids: r.cards });
   };
   const toggleCard = id => { setSelErr(''); dispatch({ type: 'toggle', id }); };
@@ -242,17 +242,17 @@ export default function Game() {
       )}
 
       <div className="mx-auto flex max-w-350 flex-col gap-3.5 px-4 pt-3.5 pb-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 max-xs:gap-2">
           <div className="flex items-center gap-3">
-            <div className="grid size-11 -rotate-6 place-items-center rounded-xl border-[3px] border-ink bg-sun font-display text-lg text-ink shadow-ink-sm">13</div>
+            <div className="grid size-11 -rotate-6 place-items-center rounded-xl border-[3px] border-ink bg-sun font-display text-lg text-ink shadow-ink-sm max-xs:size-9 max-xs:text-base">13</div>
             <div>
-              <h1 className="-skew-x-6 font-display text-[22px] leading-none">Монгол 13</h1>
-              <small className="mt-1 block font-pixel text-[11px] tracking-widest text-ink-2 uppercase">Big Two · Thirteen · Online</small>
+              <h1 className="-skew-x-6 font-display text-[22px] leading-none max-xs:text-lg">Монгол 13</h1>
+              <small className="mt-1 block font-pixel text-[11px] tracking-widest text-ink-2 uppercase max-xs:hidden">Big Two · Thirteen · Online</small>
             </div>
           </div>
           {s.view === 'game' && (
             // arcade HUD readout
-            <div className="flex items-center gap-2 rounded-lg border-2 border-ink bg-white px-3 py-1 font-pixel text-xs tracking-wider shadow-ink-xs">
+            <div className="flex items-center gap-2 rounded-lg border-2 border-ink bg-white px-3 py-1 font-pixel text-xs tracking-wider shadow-ink-xs max-table:order-last">
               ROUND <b className="font-display text-base leading-none font-normal text-acc">{g ? g.round : '–'}</b>
               {g && <><span className="text-dim">|</span>{g.players.filter(p => !p.isEliminated).length} PLAYERS</>}
             </div>

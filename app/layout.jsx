@@ -27,7 +27,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="mn" className={`${dela.variable} ${unbounded.variable} ${dot.variable} ${body.variable}`}>
-      <body className="halftone min-h-screen bg-paper font-sans font-medium text-ink antialiased">
+      <body className="halftone min-h-screen overflow-x-clip bg-paper font-sans font-medium text-ink antialiased">
         {children}
       </body>
     </html>

@@ -49,3 +49,27 @@ export function Impact({ text, tilt = -10, fill, className = '' }) {
 
 /** SFX for a play, by how many cards hit the table. */
 export const PLAY_SFX = { 1: 'パシッ!', 2: 'バン!', 3: 'ドン!', 4: 'ドドン!', 5: 'ドドドン!!' };
+
+const FLAME = 'M10 30C3 30 0 24 2 17C4 12 5 8 7 2C8 8 11 10 12 4C16 9 20 15 18 22C17 27 14 30 10 30Z';
+
+/**
+ * Cel-shaded flames licking up from the top edge of a `relative` box — a player on a winning streak.
+ * Each tongue flickers on its own phase so the row never pulses in sync.
+ */
+export function Flames({ count = 5, className = '' }) {
+  return (
+    <div aria-hidden="true" className={cx('pointer-events-none absolute inset-x-3 bottom-[calc(100%-1px)] flex h-7 items-end justify-around', className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <svg
+          key={i} viewBox="0 0 20 30"
+          className="h-full w-auto flex-none origin-bottom animate-flicker"
+          style={{ '--s': 0.7 + ((i * 7) % 4) / 10, animationDelay: `-${(i * 173) % 600}ms` }}
+        >
+          <path d={FLAME} fill="var(--color-danger)" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d={FLAME} fill="var(--color-sun-2)" transform="translate(4.5 10) scale(.55)" />
+          <path d={FLAME} fill="var(--color-sun)" transform="translate(7 18) scale(.3)" />
+        </svg>
+      ))}
+    </div>
+  );
+}

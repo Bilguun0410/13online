@@ -44,7 +44,10 @@ function speak(character, moodId, event, rng = Math.random, avoid = null) {
   };
 }
 
+/** Events that turn into a 'boast' line while the speaker is on a winning streak. */
+const BOASTABLE = new Set(['single', 'pair', 'triple', 'five', 'bomb', 'power', 'last_card', 'trick_won']);
+
 /** Lobby-safe description of the moods (no line pools). */
 const MOOD_INFO = V.moods.map(({ id, name, emote, blurb }) => ({ id, name, emote, blurb }));
 
-module.exports = { MOOD_IDS, MOOD_INFO, EVENTS: V.events, eventForPlay, eventForResult, speak };
+module.exports = { MOOD_IDS, MOOD_INFO, EVENTS: V.events, BOASTABLE, eventForPlay, eventForResult, speak };

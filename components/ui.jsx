@@ -71,13 +71,23 @@ export function Badge({ children, tone = 'acc', className = '' }) {
   );
 }
 
+export const STREAK_MIN = 2; // keep in sync with server/rooms.js
+export const onFire = p => !!p && !p.isEliminated && p.streak >= STREAK_MIN;
+
 const TAG_TONE = {
   default: 'bg-white text-ink',
   you: 'bg-sun text-ink',
   lead: 'bg-acc-soft text-ink',
   bot: 'bg-soft text-ink',
   elim: 'bg-danger text-white',
+  fire: 'bg-linear-to-b from-sun to-danger text-ink',
 };
+
+/** "🔥×3" — shown while a player is on a winning streak (2+ round wins in a row). */
+export function StreakTag({ streak }) {
+  if (!(streak >= STREAK_MIN)) return null;
+  return <span title={`${streak} round wins in a row`}><Tag tone="fire">🔥×{streak}</Tag></span>;
+}
 
 export function Tag({ tone = 'default', children }) {
   return (

@@ -13,7 +13,9 @@
   "lose_round",
   "big_loss",
   "ko",
-  "champion"
+  "champion",
+  "streak",
+  "boast"
  ],
  "tone": {
   "pass": "pass",
@@ -29,7 +31,9 @@
   "champion": "good",
   "lose_round": "bad",
   "big_loss": "bad",
-  "ko": "bad"
+  "ko": "bad",
+  "streak": "good",
+  "boast": "good"
  },
  "moods": [
   {
@@ -100,6 +104,16 @@
     "champion": [
      "Thank you for the game.",
      "Balance restored."
+    ],
+    "streak": [
+     "Again. As expected.",
+     "Consistency is everything.",
+     "Another one. Quietly."
+    ],
+    "boast": [
+     "I have not lost yet.",
+     "Breathe. You will need it.",
+     "The river does not stop."
     ]
    }
   },
@@ -171,6 +185,16 @@
     "champion": [
      "UNDEFEATED!!",
      "Who's next?!"
+    ],
+    "streak": [
+     "UNSTOPPABLE!!",
+     "STREAK! WHO'S NEXT?!",
+     "I'M ON FIRE!!"
+    ],
+    "boast": [
+     "Bow down!!",
+     "Can't touch this streak!",
+     "Nobody stops me!!"
     ]
    }
   },
@@ -242,6 +266,16 @@
     "champion": [
      "Best day ever!!",
      "Everyone's amazing!"
+    ],
+    "streak": [
+     "Again?! I love this!",
+     "Win streak, yaaay!",
+     "Lucky lucky lucky!"
+    ],
+    "boast": [
+     "Still on a roll!",
+     "Hehe, catch me if you can!",
+     "Can't stop smiling!"
     ]
    }
   },
@@ -313,6 +347,16 @@
     "champion": [
      "Me?! *ugly crying*",
      "I don't deserve this…"
+    ],
+    "streak": [
+     "Again…? It won't last…",
+     "Win after win… scary.",
+     "Fate is toying with me…"
+    ],
+    "boast": [
+     "Any second now it ends…",
+     "Too lucky… it's a trap…",
+     "I don't deserve this streak…"
     ]
    }
   }

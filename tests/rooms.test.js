@@ -172,6 +172,15 @@ test('bots play automatically and a full match reaches GAME_OVER', async () => {
   assert.equal(over.standings.length, 4);
   assert.equal(room.players.filter(p => !p.isEliminated).length, 1);
   assert.ok(io.sent.some(e => e.event === 'round_result'));
+
+  // Winning streaks: the winner's streak counts consecutive round wins; everyone else's resets.
+  let prev = null, run = 0;
+  for (const { data: r } of io.sent.filter(e => e.event === 'round_result' && e.id === 's-host')) {
+    run = r.winnerId === prev ? run + 1 : 1; prev = r.winnerId;
+    for (const x of r.results) assert.equal(x.streak, x.id === r.winnerId ? run : 0);
+    const w = r.results.find(x => x.id === r.winnerId);
+    if (run >= 2) assert.equal(w.quote.event, 'streak');
+  }
 });
 
 test('characters: varied by default, duplicates allowed, lobby only; picking one resets mood to its default', () => {

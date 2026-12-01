@@ -17,7 +17,7 @@ export function useFreshQuote(quote, ms = 3200) {
 }
 
 const TONE_BG = {
-  win_round: 'bg-sun', champion: 'bg-sun', trick_won: 'bg-sun-pale', bomb: 'bg-sun-pale', power: 'bg-sun-pale', last_card: 'bg-acc-soft',
+  win_round: 'bg-sun', champion: 'bg-sun', streak: 'bg-sun', boast: 'bg-sun', trick_won: 'bg-sun-pale', bomb: 'bg-sun-pale', power: 'bg-sun-pale', last_card: 'bg-acc-soft',
   lose_round: 'bg-white', big_loss: 'bg-acc-soft', ko: 'bg-acc-soft', // opaque: the tail inherits this colour
 };
 

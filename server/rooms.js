@@ -16,6 +16,7 @@ const VOICE = require('./voices');
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 const ELIMINATION_SCORE = 30;
+const STREAK_MIN = 2;        // consecutive round wins before a player is "on fire"
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I confusion
 const BOT_NAMES = ['Бат', 'Сараа', 'Тэмүүлэн', 'Болд', 'Номин', 'Ганаа', 'Оюун', 'Тэмүүжин'];
 const LOG_LIMIT = 40;
@@ -204,7 +205,7 @@ class RoomManager {
     room.players = room.players.filter(p => p.isBot || p.connected);
     if (room.players.length < MIN_PLAYERS) fail('Need at least 2 players — add a bot or invite a friend');
     if (room.players.length > MAX_PLAYERS) fail('Too many players');
-    for (const p of room.players) Object.assign(p, { score: 0, isEliminated: false, hand: [], passed: false });
+    for (const p of room.players) Object.assign(p, { score: 0, isEliminated: false, hand: [], passed: false, streak: 0 });
     room.round = 0; room.lastRoundWinnerId = null; room.lastResult = null; room.log = [];
     for (const p of room.players) if (!p.isBot) this._emit(p, 'game_init', this._seatLayout(room, p));
     this._startRound(room);
@@ -216,7 +217,7 @@ class RoomManager {
     if (room.status !== 'GAME_OVER') fail('The match is still running');
     clearTimeout(room.timer);
     room.players = room.players.filter(p => p.isBot || (p.connected && !p.left));
-    for (const p of room.players) Object.assign(p, { score: 0, isEliminated: false, hand: [], passed: false });
+    for (const p of room.players) Object.assign(p, { score: 0, isEliminated: false, hand: [], passed: false, streak: 0 });
     Object.assign(room, { status: 'LOBBY', round: 0, trick: emptyTrick(), trickCombo: null, lastResult: null, nextRoundAt: null, openingCardId: null });
     this._log(room, 'Back in the lobby.');
     this._broadcast(room);
@@ -284,12 +285,17 @@ class RoomManager {
     return {};
   }
 
-  /** Suggest a play for the requesting player (same AI as the bots, without bluffing). */
+  /**
+   * Suggest a play for the requesting player — thinks like a hard bot.
+   * `canBeat` tells an empty hint apart: nothing beats the table vs. a deliberate pass (e.g. holding A/2).
+   */
   hint(socket, { roomId } = {}) {
     const { room, player } = this._member(socket, roomId);
     if (room.status !== 'PLAYING' || this._current(room) !== player) fail("It's not your turn");
-    const c = E.aiDecide(player.hand, this._aiContext(room, player, false));
-    return { cards: c ? c.cards.map(x => x.id) : [] };
+    const c = E.aiDecide(player.hand, { ...this._aiContext(room, player, false), level: 'hard' });
+    const lead = room.trickCombo;
+    const canBeat = !!c || !lead || E.allCombos(player.hand, lead.type).some(x => E.beats(x, lead));
+    return { cards: c ? c.cards.map(x => x.id) : [], canBeat };
   }
 
   _applyPlay(room, player, cardIds) {
@@ -439,6 +445,8 @@ class RoomManager {
     room.turnSeq++;
     room.status = 'ROUND_END';
     room.lastRoundWinnerId = winner.id;
+    // Winning streak: consecutive round wins. Anyone else who won before loses theirs.
+    for (const p of room.players) p.streak = p === winner ? (p.streak || 0) + 1 : 0;
     const results = this._active(room).map(p => {
       const left = p.hand.length;
       const penalty = E.penaltyFor(left);
@@ -449,13 +457,14 @@ class RoomManager {
         multiplier: left === 13 ? 3 : left >= 10 ? 2 : left ? 1 : 0,
         penalty, before, after: p.score, remaining: p.hand.map(c => c.id),
         eliminated: p.score >= ELIMINATION_SCORE,
+        streak: p.streak || 0,
       };
     });
     results.forEach(r => { if (r.eliminated) room.players.find(p => p.id === r.id).isEliminated = true; });
     // Everyone reacts: the winner cheers, the rest grumble / cry / shrug according to their mood.
     for (const r of results) {
       const p = room.players.find(q => q.id === r.id);
-      r.quote = this._say(room, p, p === winner ? 'win_round' : VOICE.eventForResult(r));
+      r.quote = this._say(room, p, p === winner ? (p.streak >= STREAK_MIN ? 'streak' : 'win_round') : VOICE.eventForResult(r));
     }
     this._log(room, 'goes out!', winner.id);
     results.filter(r => r.eliminated).forEach(r => this._log(room, `${r.name} is eliminated (${r.after} pts).`));
@@ -523,6 +532,7 @@ class RoomManager {
         quote: p.quote || null,
         connected: p.isBot || p.connected, left: !!p.left,
         score: p.score, isEliminated: p.isEliminated, cardCount: p.hand.length, passed: !!p.passed,
+        streak: p.streak || 0,
       })),
       hand: viewer.hand.map(c => c.id),
       turnPlayerId: current ? current.id : null,
@@ -564,6 +574,8 @@ class RoomManager {
 
   /** Give a player a voice line for an event; every client sees the same quote (seq makes repeats re-show). */
   _say(room, player, event) {
+    // On a winning streak every mood gets boastful: plays and trick wins sometimes become a brag.
+    if (player.streak >= STREAK_MIN && VOICE.BOASTABLE.has(event) && E.rand() < 0.5) event = 'boast';
     const line = VOICE.speak(player.character, player.mood, event, E.rand, player.quote && player.quote.text);
     room.quoteSeq = (room.quoteSeq || 0) + 1;
     player.quote = { ...line, seq: room.quoteSeq };

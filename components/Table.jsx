@@ -1,22 +1,23 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Card } from './Card';
-import { Impact, PLAY_SFX } from './fx';
+import { Flames, Impact, PLAY_SFX } from './fx';
 import { SpeechBubble, useFreshQuote } from './Quote';
-import { Avatar, Button, HpBar, Kbd, LevelTag, Panel, PanelTitle, Tag } from './ui';
+import { Avatar, Button, HpBar, Kbd, LevelTag, Panel, PanelTitle, StreakTag, Tag, onFire } from './ui';
 import { SEATS, FLY_FROM, label, byRank, bySuit, colorsFor } from '@/lib/cards';
 import { cx } from '@/lib/cx';
 
-// Arena layout: 3 columns × 2 rows on desktop (top seat over the center), stacked on phones.
+// Arena layout: 3 columns × 2 rows on desktop (top seat over the center).
+// Phones: all opponents in one row (left · top · right, clockwise), the pile below.
 const ARENA = cx(
   'relative m-2.5 grid min-h-95 grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)_minmax(0,1fr)] grid-rows-[auto_minmax(230px,1fr)] gap-2.5 p-3.5',
   'rounded-3xl border-4 border-ink bg-paper shadow-ink-lg',
-  'max-table:m-2 max-table:grid-cols-2 max-table:grid-rows-[auto_auto_minmax(190px,auto)] max-table:rounded-2xl max-table:p-3',
+  'max-table:m-0 max-table:mt-2 max-table:min-h-0 max-table:grid-cols-3 max-table:grid-rows-[auto_minmax(150px,auto)] max-table:gap-2 max-table:rounded-2xl max-table:p-2.5 max-table:pt-1',
 );
 const SLOT = {
-  top: 'col-start-2 row-start-1 flex justify-center pt-3 max-table:col-span-full',
-  left: 'col-start-1 row-start-2 flex items-center justify-start pt-3 max-table:justify-stretch',
-  right: 'col-start-3 row-start-2 flex items-center justify-end pt-3 max-table:col-start-2 max-table:justify-stretch',
+  top: 'col-start-2 row-start-1 flex justify-center pt-3 max-table:pt-5',
+  left: 'col-start-1 row-start-2 flex items-center justify-start pt-3 max-table:row-start-1 max-table:items-start max-table:pt-5',
+  right: 'col-start-3 row-start-2 flex items-center justify-end pt-3 max-table:row-start-1 max-table:items-start max-table:pt-5',
 };
 
 export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint, onClear, onSort }) {
@@ -33,7 +34,7 @@ export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint,
 
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5 max-table:gap-4">
         <div className={ARENA}>
           {/* concentration lines; they twitch like anime speed lines while it's your turn */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -46,7 +47,7 @@ export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint,
               ))}
             </div>
           ))}
-          <div className="relative col-start-2 row-start-2 flex min-w-0 flex-col items-center justify-center gap-3 max-table:col-span-full max-table:row-start-3">
+          <div className="relative col-start-2 row-start-2 flex min-w-0 flex-col items-center justify-center gap-3 max-table:col-span-full max-table:col-start-1 max-table:gap-2">
             <Banner g={g} you={you} />
             <Pile g={g} seatOf={seatOf} you={you} />
           </div>
@@ -54,10 +55,12 @@ export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint,
 
         <section
           className={cx(
-            'relative rounded-2xl border-[3px] border-ink bg-white px-4 pt-4 pb-4 transition-[translate,box-shadow] duration-300 ease-spring',
+            'relative rounded-2xl border-[3px] border-ink bg-white px-4 pt-4 pb-4 max-table:px-3 max-table:pt-3.5 max-table:pb-3 transition-[translate,box-shadow] duration-300 ease-spring',
             g.isYourTurn ? '-translate-y-0.5 shadow-pink' : 'shadow-ink',
+            onFire(mePlayer) && 'animate-burn',
           )}
         >
+          {onFire(mePlayer) && <Flames count={9} className="inset-x-24 max-table:inset-x-16 max-table:h-6" />}
           <SpeechBubble quote={myQuote} tail="right-4" className="right-8 bottom-[calc(100%-6px)]" />
           {g.isYourTurn && (
             <>
@@ -65,17 +68,17 @@ export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint,
                 YOUR TURN!
               </span>
               {/* menacing manga rumble */}
-              <span aria-hidden="true" className="pointer-events-none absolute -top-6 left-36 animate-float font-display text-[26px] leading-none text-pri text-outline-thin [--r:-6deg]">
+              <span aria-hidden="true" className="pointer-events-none absolute -top-6 left-36 animate-float max-table:hidden font-display text-[26px] leading-none text-pri text-outline-thin [--r:-6deg]">
                 ゴゴゴ
               </span>
             </>
           )}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex min-w-50 flex-1 items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3 max-table:gap-2">
+            <div className="flex min-w-50 flex-1 items-center gap-2.5 max-table:basis-full">
               <Avatar player={mePlayer} colors={colors(mePlayer.id)} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-display text-sm">
-                  {mePlayer.name} <Tag tone="you">You</Tag>
+                  {mePlayer.name} <Tag tone="you">You</Tag><StreakTag streak={mePlayer.streak} />
                   {mePlayer.isEliminated && <> <Tag tone="elim">K.O.</Tag></>}
                   {mePlayer.passed && g.trick.lastPlayerId && <> <Tag>Passed</Tag></>}
                 </div>
@@ -98,7 +101,7 @@ export default function Table({ state, selErr, onToggle, onPlay, onPass, onHint,
             </div>
           </div>
           <Hand g={g} me={mePlayer} selected={selected} sortMode={sortMode} dealSeq={dealSeq} onToggle={onToggle} />
-          <div className="mt-3 flex flex-wrap justify-center gap-3">
+          <div className="mt-3 flex flex-wrap justify-center gap-3 max-table:mt-1 max-xs:gap-2">
             <Button className={CONTROL} disabled={!g.isYourTurn} onClick={onHint}>💡 Hint <Kbd>H</Kbd></Button>
             <Button className={CONTROL} disabled={!selected.length} onClick={onClear}>Clear <Kbd>Esc</Kbd></Button>
             <Button
@@ -147,16 +150,18 @@ function Opponent({ p, g, limit, colors }) {
     <div
       className={cx(
         'relative w-[min(100%,230px)] min-w-0 rounded-xl border-[3px] border-ink px-3 py-2.5 transition-[translate,box-shadow,background-color] duration-300 ease-spring',
-        'max-table:w-full max-table:px-2.5 max-table:py-2',
+        'max-table:w-full max-table:px-2 max-table:pt-2.5 max-table:pb-1.5',
         isTurn ? '-translate-y-1 bg-sun-pale shadow-sun' : 'bg-white shadow-ink-sm',
+        onFire(p) && 'animate-burn',
       )}
     >
+      {onFire(p) && <Flames count={4} className="max-table:inset-x-1 max-table:h-5" />}
       {/* retro "whose turn" cursor */}
       {isTurn && <span aria-hidden="true" className="absolute -top-7 left-1/2 animate-cursor font-pixel text-lg text-acc">▼</span>}
 
       {/* manga speech balloon: their latest voice line while it's fresh, otherwise a status */}
       {quote
-        ? <SpeechBubble quote={quote} tail="right-4" className="right-1 bottom-[calc(100%-8px)]" />
+        ? <SpeechBubble quote={quote} tail="right-4" className="right-1 bottom-[calc(100%-8px)] max-table:-inset-x-1 max-table:w-auto max-table:max-w-none max-table:px-1.5 max-table:text-[10px]" />
         : (
           <div
             className={cx(
@@ -171,19 +176,19 @@ function Opponent({ p, g, limit, colors }) {
         )}
 
       <div className={cx(p.isEliminated && 'opacity-50 grayscale')}>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 max-table:gap-1.5">
           {/* seats are narrow on phones: drop the avatar so the name fits */}
           <Avatar player={p} colors={colors} className="max-table:hidden" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-sm max-table:text-xs">{p.name}</div>
-            <div className="mt-0.5 font-pixel text-[11px] whitespace-nowrap text-ink-2">
-              <b className="font-normal text-ink">{p.score}</b>{p.isEliminated ? ' PTS' : ` / ${limit} PTS`}
-              {p.isBot && <LevelTag level={p.level} />}
+            <div className="truncate font-display text-sm max-table:text-xs">{p.name}{onFire(p) && <span className="max-table:hidden"><StreakTag streak={p.streak} /></span>}</div>
+            <div className="mt-0.5 font-pixel text-[11px] whitespace-nowrap text-ink-2 max-table:text-[10px]">
+              <b className="font-normal text-ink">{p.score}</b>{p.isEliminated ? ' PTS' : ` / ${limit}`}<span className="max-table:hidden">{p.isEliminated ? '' : ' PTS'}</span>
+              {p.isBot && <span className="max-table:hidden"><LevelTag level={p.level} /></span>}
             </div>
           </div>
           <div
             className={cx(
-              'grid h-8 min-w-8 flex-none place-items-center rounded-lg border-2 border-ink px-1.5 font-display text-sm',
+              'grid h-8 min-w-8 flex-none place-items-center rounded-lg border-2 border-ink px-1.5 font-display text-sm max-table:absolute max-table:-top-3 max-table:-right-2 max-table:z-10 max-table:h-6 max-table:min-w-6 max-table:rounded-md max-table:px-1 max-table:text-xs max-table:shadow-ink-xs',
               low ? 'animate-danger bg-sun' : 'bg-paper',
             )}
             title={`${p.cardCount} cards`}
@@ -191,7 +196,7 @@ function Opponent({ p, g, limit, colors }) {
             {p.isEliminated ? '✕' : p.cardCount}
           </div>
         </div>
-        <HpBar score={p.score} limit={limit} className="mt-2" />
+        <HpBar score={p.score} limit={limit} className="mt-2 max-table:mt-1.5" />
         <div className="mt-2.5 flex h-[calc(var(--bw)*1.4)] justify-center max-table:hidden">
           {!p.isEliminated && Array.from({ length: p.cardCount }, (_, i) => (
             // card back: lavender with a white screentone
@@ -363,7 +368,7 @@ function Hand({ g, me, selected, sortMode, dealSeq, onToggle }) {
     });
   }
   return (
-    <div ref={ref} className="flex min-h-[calc(var(--cw)*1.4+34px)] justify-center px-1 pt-6.5 pb-2 [--step:6px]">
+    <div ref={ref} className="flex min-h-[calc(var(--cw)*1.4+34px)] justify-center px-1 pt-6.5 pb-2 [--step:6px] max-table:min-h-[calc(var(--cw)*1.4+28px)] max-table:pt-6 max-table:pb-1">
       {content}
     </div>
   );
@@ -388,6 +393,7 @@ function Scoreboard({ g, you, colors }) {
               <div className={cx('truncate font-display text-xs', turn && 'text-acc')}>
                 {p.name}{p.id === you ? ' (you)' : ''}
                 {p.isEliminated && <Tag tone="elim">K.O.</Tag>}
+                {!p.isEliminated && <StreakTag streak={p.streak} />}
                 {p.isBot && <Tag tone="bot">CPU</Tag>}
                 {p.isBot && <LevelTag level={p.level} />}
                 {!p.connected && <Tag tone="elim">Offline</Tag>}
